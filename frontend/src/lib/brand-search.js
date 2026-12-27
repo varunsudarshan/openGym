@@ -58,8 +58,16 @@ export function brandHits(list, S, q) {
   return out
 }
 
-/** What the search found, with the brand hits of `list` first and each exercise once. */
+const stripLeadingZeros = id => id.replace(/^0+(?=\d)/, '')
+
+/** An exact catalogue ID match, or the usual text search with brand hits first. */
 export function searchWithBrands(list, S, q) {
+  const typed = String(q ?? '').trim()
+  if (/^\d+$/.test(typed)) {
+    const id = stripLeadingZeros(typed)
+    const exact = list.find(e => !e.custom && stripLeadingZeros(e.id) === id)
+    if (exact) return [exact]
+  }
   const found = searchExercises(list, q)
   const hits = brandHits(list, S, q)
   if (!hits.size) return found

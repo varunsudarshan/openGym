@@ -42,3 +42,20 @@ describe('search by machine brand (#1082)', () => {
     expect(searchWithBrands(list, { exGym: {} }, 'leg press')).toEqual(searchExercises(list, 'leg press'))
   })
 })
+
+describe('search by catalogue ID', () => {
+  const pulldown = CATALOGUE.find(e => e.id === '0579')
+
+  it('finds the same exercise with or without leading zeros', () => {
+    for (const q of ['0579', '579', ' 00579 ']) {
+      expect(searchWithBrands([...list, pulldown], S, q)).toEqual([pulldown])
+    }
+  })
+
+  it('looks only in the supplied list and leaves other searches alone', () => {
+    expect(searchWithBrands(list, S, '0579')).toEqual([])
+    expect(searchWithBrands([...list, pulldown], S, '0579 pulldown')).toEqual([])
+    const named = { ...ROW, n: '90 degree row' }
+    expect(searchWithBrands([named], S, '90')).toEqual([named])
+  })
+})

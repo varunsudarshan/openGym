@@ -53,6 +53,16 @@ describe('exercise search result count', () => {
     ['Library', () => mount(<MemoryRouter><Library /></MemoryRouter>)],
     ['exercise picker', () => { exercisePicker(vi.fn()); return renderTopSheet() }],
   ]) {
+    it(`${where}: finds an exercise by its catalogue ID`, () => {
+      const host = open()
+      const input = host.querySelector('.search input')
+      for (const query of ['0579', '579']) {
+        act(() => type(input, query))
+        expect(count(host).textContent).toBe('1')
+        expect(host.textContent.toLowerCase()).toContain('lever front pulldown')
+      }
+    })
+
     it(`${where}: finds aliases, follows edits and clears, and keeps filters`, () => {
       const host = open()
       const input = host.querySelector('.search input')

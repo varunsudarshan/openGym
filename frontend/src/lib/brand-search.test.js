@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CATALOGUE, searchExercises } from './exercises.ts'
+import { builtinById, CATALOGUE, searchExercises } from './exercises.ts'
 import { brandHits, brandIndex, searchWithBrands } from './brand-search.js'
 
 const find = re => CATALOGUE.find(e => re.test(e.n))
@@ -43,19 +43,24 @@ describe('search by machine brand (#1082)', () => {
   })
 })
 
-describe('search by catalogue ID', () => {
-  const pulldown = CATALOGUE.find(e => e.id === '0579')
+describe('search by catalogue id', () => {
+  const pulldown = builtinById('0579')
+  const exercises = [...list, pulldown]
 
   it('finds the same exercise with or without leading zeros', () => {
-    for (const q of ['0579', '579', ' 00579 ']) {
-      expect(searchWithBrands([...list, pulldown], S, q)).toEqual([pulldown])
-    }
+    for (const q of ['0579', '579', ' 00579 ']) expect(searchWithBrands(exercises, S, q)).toEqual([pulldown])
+    const lunge = builtinById('10189')
+    expect(searchWithBrands([lunge], S, '10189')).toEqual([lunge])
   })
-
-  it('looks only in the supplied list and leaves other searches alone', () => {
+  it('keeps name and brand matches after the id, without repeating it', () => {
+    const bench = builtinById('0045')
+    const st = { exGym: { [bench.id]: { split: true, brands: { g1: '45' } } } }
+    expect(searchWithBrands([PRESS, bench], S, '45')).toEqual([bench, PRESS])
+    expect(searchWithBrands([PRESS, bench], st, '45')).toEqual([bench, PRESS])
+  })
+  it('respects filters and does not treat a custom exercise or a mixed query as an id match', () => {
     expect(searchWithBrands(list, S, '0579')).toEqual([])
-    expect(searchWithBrands([...list, pulldown], S, '0579 pulldown')).toEqual([])
-    const named = { ...ROW, n: '90 degree row' }
-    expect(searchWithBrands([named], S, '90')).toEqual([named])
+    expect(searchWithBrands([{ ...ROW, id: '0579', custom: true }], S, '0579')).toEqual([])
+    expect(searchWithBrands(exercises, S, '0579 pulldown')).toEqual([])
   })
 })

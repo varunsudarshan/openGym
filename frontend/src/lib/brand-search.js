@@ -4,7 +4,7 @@
 // of the search that are not part of the brand narrow by name, so "life fitness press" keeps the
 // presses. A brand word needs two letters, so "a" does not reach every brand. Nothing is stored.
 import { cleanBrand } from './gym-split.js'
-import { searchExercises } from './exercises.ts'
+import { builtinById, searchExercises } from './exercises.ts'
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 /** A brand or a search word as compared: lower case, no accents, no spaces or punctuation. */
@@ -58,18 +58,15 @@ export function brandHits(list, S, q) {
   return out
 }
 
-const stripLeadingZeros = id => id.replace(/^0+(?=\d)/, '')
-
-/** An exact catalogue ID match, or the usual text search with brand hits first. */
+/** An exact catalogue id first, then brand and name hits, each exercise once. */
 export function searchWithBrands(list, S, q) {
-  const typed = String(q ?? '').trim()
-  if (/^\d+$/.test(typed)) {
-    const id = stripLeadingZeros(typed)
-    const exact = list.find(e => !e.custom && stripLeadingZeros(e.id) === id)
-    if (exact) return [exact]
-  }
   const found = searchExercises(list, q)
   const hits = brandHits(list, S, q)
-  if (!hits.size) return found
-  return [...(list || []).filter(e => hits.has(e.id)), ...found.filter(e => !hits.has(e.id))]
+  const results = hits.size ? [...list.filter(e => hits.has(e.id)), ...found.filter(e => !hits.has(e.id))] : found
+  // "45" also finds the 45° leg press. Only bring the catalogue entry forward if it passed the filters.
+  const typed = String(q ?? '').trim()
+  if (!/^\d+$/.test(typed)) return results
+  const exact = builtinById(typed.replace(/^0+/, '').padStart(4, '0'))
+  if (!exact || !list.includes(exact)) return results
+  return [exact, ...results.filter(e => e !== exact)]
 }

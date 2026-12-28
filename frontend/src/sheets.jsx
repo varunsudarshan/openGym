@@ -2129,8 +2129,12 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
   const profiles = st.equipProfiles || []
   const inScope = e => bp === '★' ? usage[e.id] : bp === '☆' ? isFav(st, e.id) : (!bp || e.bp === bp)
   // By name, and by the machine brand you gave it at a gym (#1082, lib/brand-search.js).
-  let inPart = searchWithBrands(bp === SAME ? sameMuscleFirst(all, likeEx) : all.filter(inScope), st, q)
-  if (bp === '★') inPart = [...inPart].sort((a, b) => (usage[b.id] - usage[a.id]) || exerciseNameFor(a).localeCompare(exerciseNameFor(b)))
+  const inPart = searchWithBrands(bp === SAME ? sameMuscleFirst(all, likeEx) : all.filter(inScope), st, q, list => {
+    if (bp === '★') list = [...list].sort((a, b) => (usage[b.id] - usage[a.id]) || exerciseNameFor(a).localeCompare(exerciseNameFor(b)))
+    const ranked = q.trim() ? sortYoursFirst(list, st, usage) : sortFavouritesFirst(list, st)
+    // On the same-muscle list the same kit comes first, favourites leading within each half.
+    return bp === SAME ? sameMuscleFirst(ranked, likeEx) : ranked
+  })
   // The Library's Type row (issue #521), with its fallback: a type the search or muscle group
   // narrowed away is ignored for this view, not forgotten.
   const { opts: catOpts, on: catOn, list: base } = byCategories(inPart, cat)
@@ -2138,13 +2142,7 @@ function ExercisePicker({ onPick, title, close, like, actionIcon, backups, askCo
   // What a search found that the gym leaves out, counted under the results.
   const gymHidden = q.trim() ? base.length - eqFiltered.length : 0
   // An equipment pick the search narrowed away is dropped for this view, so you never hit a dead end.
-  const { opts: eqOpts, on: eqOn, list: narrowedList } = byEquipment(eqFiltered, eq)
-  // Favourites float to the top of whatever the filters left (issue #6), the rest keeps its order.
-  // On the same-muscle list the equipment order wins: what is on the same kit comes first,
-  // favourites leading within each half.
-  // While searching, what you have logged or planned follows right after them.
-  const ranked = q.trim() ? sortYoursFirst(narrowedList, st, usage) : sortFavouritesFirst(narrowedList, st)
-  const f = bp === SAME ? sameMuscleFirst(ranked, likeEx) : ranked
+  const { opts: eqOpts, on: eqOn, list: f } = byEquipment(eqFiltered, eq)
   const showSuggestions = !!like && !q.trim() && bp !== '★' && bp !== '☆'
   // A planned backup is already listed first, so it is not suggested a second time.
   const pool = backupList.length && !q.trim() ? f.filter(e => !backupList.includes(e)) : f

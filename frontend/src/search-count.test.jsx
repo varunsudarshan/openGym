@@ -63,6 +63,19 @@ describe('exercise search result count', () => {
       }
     })
 
+    it(`${where}: only a leading zero puts the id above regular matches, even with favourites`, () => {
+      const custom = { id: 'cdrill', n: '0579 drill', bp: 'back', eq: 'cable', custom: true }
+      useStore.setState({ S: { ...useStore.getState().S, customEx: [custom], favEx: ['0579'] } })
+      const host = open()
+      const input = host.querySelector('.search input')
+      const names = () => [...host.querySelectorAll('.item-open .tt')].slice(0, 2).map(el => el.textContent.toLowerCase())
+      act(() => type(input, '579'))
+      expect(names()).toEqual(['0579 drill', 'lever front pulldown'])
+      act(() => useStore.getState().update(s => { s.favEx = [custom.id] }))
+      act(() => type(input, '0579'))
+      expect(names()).toEqual(['lever front pulldown', '0579 drill'])
+    })
+
     it(`${where}: finds aliases, follows edits and clears, and keeps filters`, () => {
       const host = open()
       const input = host.querySelector('.search input')

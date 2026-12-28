@@ -52,10 +52,16 @@ describe('search by catalogue id', () => {
     const lunge = builtinById('10189')
     expect(searchWithBrands([lunge], S, '10189')).toEqual([lunge])
   })
-  it('keeps name and brand matches after the id, without repeating it', () => {
+  it('puts only a zero-padded id ahead of name and brand matches', () => {
+    const bench = builtinById('0045')
+    const st = { exGym: { [ROW.id]: { split: true, brands: { g1: '0045' } } } }
+    const items = [PRESS, bench, ROW]
+    expect(searchWithBrands(items, st, '45')).toEqual([ROW, PRESS, bench])
+    expect(searchWithBrands(items, st, ' 0045 ')).toEqual([bench, ROW])
+  })
+  it('keeps a regular match in place without repeating it for its id', () => {
     const bench = builtinById('0045')
     const st = { exGym: { [bench.id]: { split: true, brands: { g1: '45' } } } }
-    expect(searchWithBrands([PRESS, bench], S, '45')).toEqual([bench, PRESS])
     expect(searchWithBrands([PRESS, bench], st, '45')).toEqual([bench, PRESS])
   })
   it('respects filters and does not treat a custom exercise or a mixed query as an id match', () => {

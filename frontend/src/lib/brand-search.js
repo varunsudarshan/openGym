@@ -58,15 +58,17 @@ export function brandHits(list, S, q) {
   return out
 }
 
-/** An exact catalogue id first, then brand and name hits, each exercise once. */
-export function searchWithBrands(list, S, q) {
+/** Rank the ordinary matches (including favourites) before placing a catalogue id. */
+export function searchWithBrands(list, S, q, rank) {
   const found = searchExercises(list, q)
   const hits = brandHits(list, S, q)
-  const results = hits.size ? [...list.filter(e => hits.has(e.id)), ...found.filter(e => !hits.has(e.id))] : found
-  // "45" also finds the 45° leg press. Only bring the catalogue entry forward if it passed the filters.
+  const matches = hits.size ? [...list.filter(e => hits.has(e.id)), ...found.filter(e => !hits.has(e.id))] : found
+  const results = rank ? rank(matches) : matches
+  // "45" is usually a 45° leg press. A leading zero ("0045") asks for the id first.
   const typed = String(q ?? '').trim()
   if (!/^\d+$/.test(typed)) return results
   const exact = builtinById(typed.replace(/^0+/, '').padStart(4, '0'))
   if (!exact || !list.includes(exact)) return results
-  return [exact, ...results.filter(e => e !== exact)]
+  if (typed.startsWith('0')) return [exact, ...results.filter(e => e !== exact)]
+  return results.includes(exact) ? results : [...results, exact]
 }
